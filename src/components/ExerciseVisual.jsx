@@ -49,3 +49,37 @@ export function ExerciseSteps({ ex, collapsible = true }) {
     </div>
   )
 }
+
+// "More of this" / "Take it out for a while". Tapping the active choice clears it.
+export function ExercisePref({ ex, training }) {
+  const cur = training.prefs?.[ex.id] || null
+  const [busy, setBusy] = useState(false)
+  async function pick(p) {
+    setBusy(true)
+    await training.setPref(ex.id, cur === p ? null : p)
+    setBusy(false)
+  }
+  const btn = (p, active, color, label, icon) => (
+    <button disabled={busy} onClick={() => pick(p)} aria-pressed={active} style={{
+      flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "10px 12px", borderRadius: 12,
+      border: `1px solid ${active ? color : BD}`, backgroundColor: active ? `${color}22` : BG2, color: active ? color : TM,
+      fontFamily: mn, fontSize: 12, cursor: "pointer"
+    }}>
+      <svg width={16} height={16} viewBox="0 0 24 24" fill={active ? color : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{icon}</svg>
+      {label}
+    </button>
+  )
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", gap: 8 }}>
+        {btn("like", cur === "like", "#4ade80", "Mer av denne",
+          <path d="M7 10v11H3V10h4zm0 0l4-8a2 2 0 012 2v4h6a2 2 0 012 2.3l-1.4 8a2 2 0 01-2 1.7H7" />)}
+        {btn("dislike", cur === "dislike", "#b07cc3", "Ta bort en stund",
+          <path d="M17 14V3h4v11h-4zm0 0l-4 8a2 2 0 01-2-2v-4H5a2 2 0 01-2-2.3l1.4-8A2 2 0 016.4 4H17" />)}
+      </div>
+      {cur && <div style={{ fontSize: 12, color: TM, marginTop: 6 }}>
+        {cur === "like" ? "Du får den oftere." : "Tas ut av kommende økter i noen uker, så kommer den tilbake."}
+      </div>}
+    </div>
+  )
+}

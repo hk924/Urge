@@ -3,7 +3,8 @@
 ## Auth
 
 - Som bruker skriver jeg inn navn og e-post og trykker "Send kode", og forventer at OTP-kode sendes til e-posten min og at jeg ser OTP-feltet.
-- Som bruker lar jeg navn eller e-post stå tomt, og forventer at "Send kode"-knappen er deaktivert.
+- Som bruker lar jeg e-post stå tomt, og forventer at "Send kode"-knappen er deaktivert. Navn er valgfritt (trengs bare for nye brukere).
+- Som bruker mister jeg nettet eller Supabase svarer ikke, og forventer en tydelig melding etter ca. 15 sekunder i stedet for en skjerm som henger.
 - Som bruker skriver jeg inn 6-sifret OTP og trykker "Bekreft", og forventer å bli logget inn og sendt til onboarding (første gang) eller hjem.
 - Som bruker skriver jeg inn feil OTP, og forventer feilmelding "Feil kode. Prøv igjen." og at jeg kan prøve på nytt.
 - Som bruker trykker jeg "Tilbake" fra OTP-steget, og forventer å komme tilbake til e-post/navn-feltet med OTP-kode nullstilt.
@@ -168,3 +169,8 @@
 - Som bruker trykker jeg på en øvelse under Fremgang, og forventer graf, rekord og historikk.
 - Som bruker trener jeg etter 4 uker, og forventer at hovedøvelsene bytter til varianten (blokk 2).
 - Som bruker trykker jeg "Logg" i Statistikk, og forventer å se loggen med vei tilbake til Statistikk.
+- Som bruker trykker jeg "Mer av denne" på en øvelse, og forventer at den dukker opp oftere (en foretrukket variant erstatter blokkens standard, kjerne/oppvarming kommer hyppigere).
+- Som bruker trykker jeg "Ta bort en stund" på en øvelse, og forventer at den ikke er med i nye økter på noen uker (8), og at den kommer tilbake etterpå.
+- Som bruker trykker jeg på den valgte knappen igjen, og forventer at valget fjernes.
+- Som bruker tar jeg bort en øvelse midt i økta, og forventer at økta jeg er i fortsetter uendret, mens neste økt planlegges uten den.
+- Som bruker ser jeg aldri forslag med færre enn 8 repetisjoner på øvelser med vekt (skånsomt for blodtrykket).

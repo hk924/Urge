@@ -45,6 +45,28 @@ export function rotate(pool, offset, n) {
   return out
 }
 
+// Like rotate, but disliked items are left out (used only to fill up if the pool runs short)
+// and liked items come around twice per cycle. Never repeats an item within one pick.
+export function rotatePref(pool, offset, n, prefs = {}) {
+  const ok = pool.filter(id => prefs[id] !== "dislike")
+  const base = ok.length >= n ? ok : [...ok, ...pool.filter(id => prefs[id] === "dislike")]
+  const weighted = [...base, ...base.filter(id => prefs[id] === "like")]
+  const out = []
+  for (let i = 0; i < weighted.length && out.length < n; i++) {
+    const id = weighted[(offset + i) % weighted.length]
+    if (!out.includes(id)) out.push(id)
+  }
+  return out
+}
+
+// Variant for a routine slot: the block's default, unless the user prefers the other one.
+export function pickVariant(slot, block, prefs = {}) {
+  const def = slot.variants[block % slot.variants.length]
+  const score = v => (prefs[v] === "like" ? 1 : prefs[v] === "dislike" ? -1 : 0)
+  const best = Math.max(...slot.variants.map(score))
+  return score(def) === best ? def : slot.variants.find(v => score(v) === best)
+}
+
 // Block index (0 or 1) based on weeks since the first ever session
 export function getBlock(firstDate, todayStr) {
   if (!firstDate) return 0
@@ -65,12 +87,12 @@ export function nextRoutine(sessions) {
   return last?.routine === "A" ? "B" : "A"
 }
 
-// Build the concrete plan for a session
-export function buildPlan(routineId, block, sessionCount) {
+// Build the concrete plan. prefs: { [exerciseId]: 'like' | 'dislike' } (active ones only)
+export function buildPlan(routineId, block, sessionCount, prefs = {}) {
   const r = ROUTINES[routineId]
   return {
-    warmup: [WARMUP_FIRST, ...rotate(WARMUP_POOL, sessionCount * 2, 4)],
-    main: r.slots.map(s => ({ exerciseId: s.variants[block % s.variants.length], sets: s.sets })),
-    core: rotate(CORE_POOL, sessionCount * 3, 3).map(id => ({ exerciseId: id, sets: 2 })),
+    warmup: [WARMUP_FIRST, ...rotatePref(WARMUP_POOL, sessionCount * 2, 4, prefs)],
+    main: r.slots.map(s => ({ exerciseId: pickVariant(s, block, prefs), sets: s.sets })),
+    core: rotatePref(CORE_POOL, sessionCount * 3, 3, prefs).map(id => ({ exerciseId: id, sets: 2 })),
   }
 }

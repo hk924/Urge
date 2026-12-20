@@ -5,7 +5,7 @@ import { ROUTINES, REST_SECONDS } from '../constants/program'
 import { lastPerformance, relatedPerformance, suggest, suggestFromRelated, formatSets, isNewRecord } from '../utils/progression'
 import { buildSummary } from '../utils/workoutSummary'
 import ShareSummary from './ShareSummary'
-import { ExerciseImages, ExerciseSteps } from './ExerciseVisual'
+import { ExerciseImages, ExerciseSteps, ExercisePref } from './ExerciseVisual'
 import Confetti from './Confetti'
 
 const fmtKg = n => String(Math.round(n * 10) / 10).replace(".", ",")
@@ -282,6 +282,7 @@ export default function WorkoutSession({ session, training, onExit }) {
         </div>}
 
         <div style={{ fontSize: 26, fontWeight: 700, marginBottom: 14 }}>{ex.name}</div>
+        <ExercisePref ex={ex} training={training} />
         {item.phase === "warmup" && pos === 0 && <div style={{ fontSize: 14, color: TM, marginBottom: 14, lineHeight: 1.5 }}>Rolig start. Du skal kunne prate hele veien.</div>}
 
         {item.phase === "warmup"

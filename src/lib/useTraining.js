@@ -1,28 +1,44 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { supabase } from './supabase'
 import { td } from '../utils/helpers'
+import { activePrefs } from '../utils/preferences'
 
 // Training data (sessions + sets) and mutations. Every set is saved immediately,
 // so an interrupted workout can be resumed.
 export function useTraining(user, setErr) {
   const [sessions, setSessions] = useState([])
   const [sets, setSets] = useState([])
+  const [prefRows, setPrefRows] = useState([])
   const [loaded, setLoaded] = useState(false)
+  const prefs = useMemo(() => activePrefs(prefRows), [prefRows])
 
   const load = useCallback(async () => {
     if (!user) return
-    const [s, x] = await Promise.all([
+    const [s, x, pr] = await Promise.all([
       supabase.from("workout_sessions").select("*").eq("user_id", user.id).order("started_at", { ascending: false }).limit(500),
       supabase.from("workout_sets").select("*").eq("user_id", user.id).order("created_at", { ascending: true }),
+      supabase.from("exercise_prefs").select("*").eq("user_id", user.id),
     ])
+    if (pr.error) console.error("Prefs load:", pr.error)
+    setPrefRows(pr.data || [])
     if (s.error || x.error) console.error("Training load:", s.error || x.error)
     setSessions(s.data || []); setSets(x.data || []); setLoaded(true)
   }, [user])
 
   useEffect(() => {
     if (user) load()
-    else { setSessions([]); setSets([]); setLoaded(false) }
+    else { setSessions([]); setSets([]); setPrefRows([]); setLoaded(false) }
   }, [user, load])
+
+  // pref: 'like' | 'dislike' | null (clear)
+  async function setPref(exerciseId, pref) {
+    const { error } = pref
+      ? await supabase.from("exercise_prefs").upsert({ user_id: user.id, exercise_id: exerciseId, pref, updated_at: new Date().toISOString() }, { onConflict: "user_id,exercise_id" })
+      : await supabase.from("exercise_prefs").delete().eq("user_id", user.id).eq("exercise_id", exerciseId)
+    if (error) { console.error("Set pref:", error); setErr("Kunne ikke lagre valget."); return false }
+    setPrefRows(p => [...p.filter(r => r.exercise_id !== exerciseId), ...(pref ? [{ exercise_id: exerciseId, pref, updated_at: new Date().toISOString() }] : [])])
+    return true
+  }
 
   async function startSession(routine, block, plan) {
     const { data, error } = await supabase.from("workout_sessions")
@@ -71,5 +87,5 @@ export function useTraining(user, setErr) {
     return true
   }
 
-  return { sessions, sets, loaded, reload: load, startSession, logSet, deleteSet, setEffort, finishSession, deleteSession }
+  return { sessions, sets, prefs, setPref, loaded, reload: load, startSession, logSet, deleteSet, setEffort, finishSession, deleteSession }
 }

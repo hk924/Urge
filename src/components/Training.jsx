@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react'
 import { P, PL, AC, SM, BD, TX, TM, TL, mn, glass, bp, bgg, ba, stt } from '../constants/theme'
 import { EXERCISE_BY_ID } from '../constants/exercises'
-import { ROUTINES, BLOCK_WEEKS, buildPlan, nextRoutine, getBlock, getBlockWeek } from '../constants/program'
+import { ROUTINES, BLOCK_WEEKS, buildPlan, pickVariant, nextRoutine, getBlock, getBlockWeek } from '../constants/program'
 import { exerciseHistory, personalRecord, formatSets, metricUnit } from '../utils/progression'
 import { td, fd } from '../utils/helpers'
-import { ExerciseImages, ExerciseSteps } from './ExerciseVisual'
+import { ExerciseImages, ExerciseSteps, ExercisePref } from './ExerciseVisual'
 import Chart from './Chart'
 import ShareSummary from './ShareSummary'
 import { buildSummary } from '../utils/workoutSummary'
@@ -21,6 +21,7 @@ function ExerciseProgress({ ex, training, onBack }) {
     <div style={{ padding: "40px 20px 24px" }} className="fade-in">
       <button onClick={onBack} style={{ background: "none", border: "none", color: TM, fontFamily: mn, fontSize: 13, cursor: "pointer", padding: 0, marginBottom: 16 }}>← Tilbake</button>
       <div style={{ fontSize: 26, fontWeight: 700, marginBottom: 14 }}>{ex.name}</div>
+      <ExercisePref ex={ex} training={training} />
       <ExerciseImages ex={ex} />
       <ExerciseSteps ex={ex} collapsible={false} />
 
@@ -104,13 +105,13 @@ export default function Training({ training, onStart, onResume, sc, setScreen })
   const routineId = pick || suggested
   const routine = ROUTINES[routineId]
   const finished = sessions.filter(s => s.finished_at)
-  const plan = buildPlan(routineId, block, finished.length)
+  const plan = buildPlan(routineId, block, finished.length, training.prefs)
 
   const tracked = useMemo(() => {
     const ids = []
-    for (const r of Object.values(ROUTINES)) for (const s of r.slots) ids.push(s.variants[block])
+    for (const r of Object.values(ROUTINES)) for (const s of r.slots) ids.push(pickVariant(s, block, training.prefs))
     return ids.map(id => EXERCISE_BY_ID[id])
-  }, [block])
+  }, [block, training.prefs])
 
   if (view?.type === "exercise") return (
     <div style={ba}><ExerciseProgress ex={EXERCISE_BY_ID[view.id]} training={training} onBack={() => setView(null)} /><TabBar screen={sc} setScreen={setScreen} /></div>

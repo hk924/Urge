@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { suggest, suggestFromRelated, relatedPerformance, siblingIds, lastPerformance, personalRecord, isNewRecord, exerciseHistory, formatSets } from './progression'
-import { buildPlan, nextRoutine, getBlock, getBlockWeek, ROUTINES } from '../constants/program'
+import { buildPlan, nextRoutine, getBlock, getBlockWeek, ROUTINES, WARMUP_POOL, CORE_POOL, pickVariant, rotatePref } from '../constants/program'
+import { activePrefs, DISLIKE_DAYS } from './preferences'
 import { EXERCISE_BY_ID, EXERCISES } from '../constants/exercises'
 
 const W = { id: 'w', kind: 'weight', inc: 1, start: 4, repMin: 8, repMax: 12 }
@@ -154,5 +155,64 @@ describe('related variants (cross-learning)', () => {
       expect(EXERCISE_BY_ID[v]).toBeTruthy()
       expect(siblingIds(v).length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('blood pressure safety', () => {
+  const weights = EXERCISES.filter(e => e.kind === 'weight')
+  it('no weighted exercise starts below 8 reps (no few reps with very heavy loads)', () => {
+    for (const e of weights) expect(e.repMin).toBeGreaterThanOrEqual(8)
+  })
+  it('suggestions never go below 8 reps on weighted exercises', () => {
+    for (const e of weights) {
+      for (const effort of ['lett', 'passe', 'tungt']) for (const reps of [8, e.repMax]) {
+        const last = { effort, sets: [{ reps, weight_kg: 10 }, { reps, weight_kg: 10 }] }
+        expect(suggest(e, last).reps).toBeGreaterThanOrEqual(8)
+      }
+      const rel = suggestFromRelated(e, { fromId: e.id, sets: [{ reps: 8, weight_kg: 10 }] })
+      expect(rel.reps).toBeGreaterThanOrEqual(8)
+    }
+  })
+})
+
+describe('exercise preferences', () => {
+  const now = new Date('2026-12-20T12:00:00Z')
+  it('dislikes expire, likes do not', () => {
+    const rows = [
+      { exercise_id: 'a', pref: 'dislike', updated_at: '2026-12-01T00:00:00Z' },
+      { exercise_id: 'b', pref: 'dislike', updated_at: '2026-10-01T00:00:00Z' },
+      { exercise_id: 'c', pref: 'like', updated_at: '2026-01-01T00:00:00Z' },
+    ]
+    expect(activePrefs(rows, now)).toEqual({ a: 'dislike', c: 'like' })
+    expect(DISLIKE_DAYS).toBe(56)
+  })
+  it('picks the liked variant over the block default, and skips a disliked default', () => {
+    const slot = ROUTINES.A.slots[1] // gulvpress / hantelpress-benk
+    expect(pickVariant(slot, 0, {})).toBe('gulvpress')
+    expect(pickVariant(slot, 0, { 'hantelpress-benk': 'like' })).toBe('hantelpress-benk')
+    expect(pickVariant(slot, 0, { gulvpress: 'dislike' })).toBe('hantelpress-benk')
+    expect(pickVariant(slot, 1, { gulvpress: 'like' })).toBe('gulvpress')
+    expect(pickVariant(slot, 0, { gulvpress: 'dislike', 'hantelpress-benk': 'dislike' })).toBe('gulvpress')
+  })
+  it('leaves disliked core and warm-up out, with no repeats', () => {
+    for (let n = 0; n < 14; n++) {
+      const plan = buildPlan('A', 0, n, { 'dead-bug': 'dislike', 'tåhev': 'dislike' })
+      expect(plan.core.map(c => c.exerciseId)).not.toContain('dead-bug')
+      expect(plan.warmup).not.toContain('tåhev')
+      expect(new Set(plan.core.map(c => c.exerciseId)).size).toBe(3)
+      expect(new Set(plan.warmup).size).toBe(plan.warmup.length)
+    }
+  })
+  it('liked core exercises come up more often', () => {
+    const count = (prefs, id) => Array.from({ length: 28 }, (_, n) => rotatePref(CORE_POOL, n * 3, 3, prefs)).filter(p => p.includes(id)).length
+    expect(count({ 'bird-dog': 'like' }, 'bird-dog')).toBeGreaterThan(count({}, 'bird-dog'))
+  })
+  it('still fills the plan if everything is disliked', () => {
+    const all = Object.fromEntries(CORE_POOL.map(id => [id, 'dislike']))
+    expect(rotatePref(CORE_POOL, 0, 3, all)).toHaveLength(3)
+  })
+  it('without preferences the plan is unchanged', () => {
+    expect(buildPlan('B', 1, 5, {})).toEqual(buildPlan('B', 1, 5))
+    expect(WARMUP_POOL.length).toBeGreaterThan(4)
   })
 })
