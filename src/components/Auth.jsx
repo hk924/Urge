@@ -27,12 +27,12 @@ export default function Auth({ authEmail, setAuthEmail, authName, setAuthName, a
             Bygg vanen. Motstå fristelsen.<br />Se fremgangen.
           </div>
           <div style={{ width: "100%", maxWidth: 320, margin: "0 auto" }}>
-            <div style={{ fontSize: 12, fontFamily: mn, color: TL, marginBottom: 6, letterSpacing: "0.1em", textTransform: "uppercase" }}>Navn</div>
+            <div style={{ fontSize: 12, fontFamily: mn, color: TL, marginBottom: 6, letterSpacing: "0.1em", textTransform: "uppercase" }}>Navn (valgfritt, for nye brukere)</div>
             <input type="text" placeholder="Ditt navn" value={authName} onChange={e => setAuthName(e.target.value)} style={ip} />
             <div style={{ fontSize: 12, fontFamily: mn, color: TL, marginBottom: 6, marginTop: 4, letterSpacing: "0.1em", textTransform: "uppercase" }}>Epost</div>
             <input type="email" placeholder="din@epost.no" value={authEmail} onChange={e => setAuthEmail(e.target.value)} style={ip} />
             {authMsg && <div style={{ fontSize: 13, color: SM, marginBottom: 10 }}>{authMsg}</div>}
-            <button onClick={() => { if (authEmail && authName) sendOTP() }} disabled={!authEmail || !authName} style={{ ...bp, marginTop: 16, opacity: authEmail && authName ? 1 : .4 }}>Send kode</button>
+            <button onClick={() => { if (authEmail.trim()) sendOTP() }} disabled={!authEmail.trim()} style={{ ...bp, marginTop: 16, opacity: authEmail.trim() ? 1 : .4 }}>Send kode</button>
           </div>
         </div>
       ) : authStep === "otp" ? (

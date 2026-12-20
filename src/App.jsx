@@ -149,8 +149,21 @@ export default function App() {
 
   async function sendOTP() {
     sAS("loading"); sAM("")
-    const { error } = await supabase.auth.signInWithOtp({ email: authEmail, options: { data: { name: authName } } })
-    if (error) { sAM(error.message); sAS("email") } else sAS("otp")
+    const email = authEmail.trim()
+    const opts = authName.trim() ? { data: { name: authName.trim() } } : {}
+    try {
+      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000))
+      const { error } = await Promise.race([supabase.auth.signInWithOtp({ email, options: opts }), timeout])
+      if (error) {
+        console.error("sendOTP:", error)
+        sAM(error.status === 429 ? "For mange forsøk. Vent litt og prøv igjen." : `Kunne ikke sende kode: ${error.message}`)
+        sAS("email")
+      } else sAS("otp")
+    } catch (e) {
+      console.error("sendOTP:", e)
+      sAM(e.message === "timeout" ? "Det tok for lang tid. Sjekk nettet og prøv igjen." : "Noe gikk galt. Prøv igjen.")
+      sAS("email")
+    }
   }
 
   async function verifyOTP() {
