@@ -35,7 +35,7 @@ export default function ShareSummary({ summary }) {
           : <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: TL, fontFamily: mn, fontSize: 12 }}>Lager bilde...</div>}
       </div>
       <button style={{ ...bp, marginTop: 14 }} onClick={share} disabled={!img}>Del eller lagre bilde</button>
-      <button style={{ ...bgg, marginTop: 8 }} onClick={copy}>Kopier tekst til Strava</button>
+      <button style={{ ...bgg, marginTop: 8 }} onClick={copy}>Kopier tekst til Strava (engelsk)</button>
       {msg && <div style={{ textAlign: "center", color: AC, fontFamily: mn, fontSize: 12, marginTop: 10 }}>{msg}</div>}
       <div style={{ fontSize: 12, color: TM, lineHeight: 1.5, marginTop: 12 }}>
         I Strava: trykk + → Legg til aktivitet manuelt → velg Vekttrening. Lim inn teksten som beskrivelse og legg til bildet.

@@ -123,6 +123,7 @@ function StrengthStep({ ex, item, session, training, onNext }) {
   const [timing, setTiming] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const allDone = today.length >= item.sets
+  const hasEffort = today.length > 0 && today.every(s => s.effort)
 
   // History can arrive after the step mounts (e.g. resuming right after startup): refresh the defaults
   useEffect(() => {
@@ -207,7 +208,8 @@ function StrengthStep({ ex, item, session, training, onNext }) {
         </>}
       </div>}
 
-      {asking && <EffortPicker onPick={pickEffort} />}
+      {asking && !hasEffort && <EffortPicker onPick={pickEffort} />}
+      {asking && hasEffort && <button style={{ ...bp, marginTop: 16 }} onClick={onNext}>Neste øvelse</button>}
       {!asking && <button style={{ ...bgg, marginTop: 10 }} onClick={onNext}>Hopp over øvelsen</button>}
     </>
   )
@@ -247,6 +249,7 @@ export default function WorkoutSession({ session, training, onExit }) {
   const item = items[pos]
   const ex = item && EXERCISE_BY_ID[item.exerciseId]
   const next = () => { window.scrollTo(0, 0); setPos(p => p + 1) }
+  const back = () => { window.scrollTo(0, 0); setPos(p => Math.max(0, p - 1)) }
 
   async function finish() {
     await training.finishSession(session.id)
@@ -288,6 +291,8 @@ export default function WorkoutSession({ session, training, onExit }) {
         {item.phase === "warmup"
           ? <WarmupStep key={pos} ex={ex} onNext={next} />
           : <StrengthStep key={pos} ex={ex} item={item} session={session} training={training} onNext={next} />}
+
+        {pos > 0 && <button style={{ ...bgg, marginTop: 14 }} onClick={back}>← Forrige øvelse</button>}
 
         {item.phase === "warmup" && <button style={{ background: "none", border: "none", color: TL, width: "100%", marginTop: 14, cursor: "pointer", fontFamily: mn, fontSize: 12 }}
           onClick={() => setPos(items.findIndex(i => i.phase !== "warmup"))}>Hopp over oppvarmingen</button>}

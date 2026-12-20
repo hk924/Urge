@@ -174,3 +174,7 @@
 - Som bruker trykker jeg på den valgte knappen igjen, og forventer at valget fjernes.
 - Som bruker tar jeg bort en øvelse midt i økta, og forventer at økta jeg er i fortsetter uendret, mens neste økt planlegges uten den.
 - Som bruker ser jeg aldri forslag med færre enn 8 repetisjoner på øvelser med vekt (skånsomt for blodtrykket).
+- Som bruker trykker jeg "← Forrige øvelse" under en øvelse, og forventer å komme tilbake til forrige øvelse (også hvis jeg hoppet over den ved en feil), med settene jeg allerede har logget bevart.
+- Som bruker går jeg tilbake til en øvelse jeg har fullført, og forventer en "Neste øvelse"-knapp i stedet for å bli spurt om hvordan det kjentes en gang til.
+- Som bruker trykker jeg "Kopier tekst til Strava", og forventer at teksten er på engelsk (Workout A · Legs and push, øvelsesnavn og "new PR"). Bildet er fortsatt på norsk.
+

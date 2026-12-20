@@ -32,9 +32,15 @@ describe('buildSummary', () => {
   })
   it('builds Strava text', () => {
     const t = stravaText(sum)
-    expect(t).toContain('Økt A · Bein og skyv · 32 min · 3 sett')
-    expect(t).toContain('Goblet squat: 2 × 10/9 · 8 kg (+2 kg) · ny rekord')
-    expect(t).toContain('Logget med Urge')
+    expect(t).toContain('Workout A · Legs and push · 32 min · 3 sets')
+    expect(t).toContain('Goblet squat: 2 × 10/9 · 8 kg (+2 kg) · new PR')
+    expect(t).toContain('Logged with Urge')
+    expect(t).not.toMatch(/[æøåÆØÅ]|sett:|rekord|Økt/)
+  })
+  it('has an English name for every exercise', async () => {
+    const { EXERCISES } = await import('../constants/exercises')
+    const { EXERCISE_NAME_EN } = await import('../constants/exerciseNamesEn')
+    for (const e of EXERCISES) expect(EXERCISE_NAME_EN[e.id]).toBeTruthy()
   })
   it('formats dates', () => {
     expect(formatLongDate('2026-01-05')).toBe('5. januar 2026')
