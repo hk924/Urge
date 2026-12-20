@@ -1,4 +1,4 @@
-const CACHE_NAME = 'urge-v7'
+const CACHE_NAME = 'urge-v8'
 
 const PRECACHE = [
   '/',
