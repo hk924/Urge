@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { suggest, lastPerformance, personalRecord, isNewRecord, exerciseHistory, formatSets } from './progression'
+import { suggest, suggestFromRelated, relatedPerformance, siblingIds, lastPerformance, personalRecord, isNewRecord, exerciseHistory, formatSets } from './progression'
 import { buildPlan, nextRoutine, getBlock, getBlockWeek, ROUTINES } from '../constants/program'
 import { EXERCISE_BY_ID, EXERCISES } from '../constants/exercises'
 
@@ -119,5 +119,40 @@ describe('safety', () => {
   it('core rotation has no plank-position exercises', async () => {
     const { CORE_POOL } = await import('../constants/program')
     for (const id of ['planke', 'sideplanke', 'pushups']) expect(CORE_POOL).not.toContain(id)
+  })
+})
+
+describe('related variants (cross-learning)', () => {
+  const sessions = [{ id: 's1', started_at: '2026-11-10T10:00:00Z' }, { id: 's2', started_at: '2026-11-20T10:00:00Z' }]
+  const sets = [
+    { id: 'a', session_id: 's1', exercise_id: 'gulvpress', set_no: 1, reps: 10, weight_kg: 6 },
+    { id: 'b', session_id: 's2', exercise_id: 'gulvpress', set_no: 1, reps: 12, weight_kg: 8 },
+    { id: 'c', session_id: 's2', exercise_id: 'gulvpress', set_no: 2, reps: 11, weight_kg: 8 },
+  ]
+  it('finds sibling variants from the same slot', () => {
+    expect(siblingIds('hantelpress-benk')).toEqual(['gulvpress'])
+    expect(siblingIds('dead-bug')).toEqual([])
+  })
+  it('uses the most recent sibling performance', () => {
+    const r = relatedPerformance('hantelpress-benk', sets, sessions)
+    expect(r.fromId).toBe('gulvpress')
+    expect(r.session.id).toBe('s2')
+  })
+  it('returns null when no sibling has history', () => {
+    expect(relatedPerformance('arnold-press', sets, sessions)).toBeNull()
+    expect(relatedPerformance('dead-bug', sets, sessions)).toBeNull()
+  })
+  it('suggests one increment lighter at repMin', () => {
+    const rel = relatedPerformance('hantelpress-benk', sets, sessions)
+    const s = suggestFromRelated(EXERCISE_BY_ID['hantelpress-benk'], rel)
+    expect(s.weight).toBe(7)
+    expect(s.reps).toBe(8)
+    expect(s.note).toMatch(/gulvpress/i)
+  })
+  it('every routine variant has a sibling that exists in the catalog', () => {
+    for (const r of Object.values(ROUTINES)) for (const slot of r.slots) for (const v of slot.variants) {
+      expect(EXERCISE_BY_ID[v]).toBeTruthy()
+      expect(siblingIds(v).length).toBeGreaterThan(0)
+    }
   })
 })

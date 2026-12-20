@@ -2,6 +2,9 @@
 // Rule of thumb (double progression): add reps until all sets hit repMax, then add weight.
 // "Tungt" (couldn't hold a conversation) holds or lowers the load.
 
+import { ROUTINES } from '../constants/program'
+import { EXERCISE_BY_ID } from '../constants/exercises'
+
 // Sets from the most recent session (other than excludeSessionId) that contains this exercise
 export function lastPerformance(exerciseId, sets, sessions, excludeSessionId = null) {
   const byTime = [...sessions]
@@ -14,7 +17,39 @@ export function lastPerformance(exerciseId, sets, sessions, excludeSessionId = n
   return null
 }
 
+// Same slot in the routine = same movement pattern (e.g. gulvpress <-> hantelpress-benk).
+export function siblingIds(exerciseId) {
+  for (const r of Object.values(ROUTINES)) {
+    for (const slot of r.slots) {
+      if (slot.variants.includes(exerciseId)) return slot.variants.filter(v => v !== exerciseId)
+    }
+  }
+  return []
+}
+
+// No history for this exercise yet: use the most recent performance of a sibling variant.
+// Returns { ...performance, fromId } or null.
+export function relatedPerformance(exerciseId, sets, sessions, excludeSessionId = null) {
+  let best = null
+  for (const id of siblingIds(exerciseId)) {
+    const p = lastPerformance(id, sets, sessions, excludeSessionId)
+    if (p && (!best || (p.session.started_at || "").localeCompare(best.session.started_at || "") > 0)) best = { ...p, fromId: id }
+  }
+  return best
+}
+
 const roundKg = n => Math.round(n * 2) / 2
+
+// Cautious start based on a sibling variant: one increment lighter, back to repMin.
+export function suggestFromRelated(ex, rel) {
+  const name = EXERCISE_BY_ID[rel.fromId]?.name || "lignende øvelse"
+  const note = `Basert på ${name.toLowerCase()}. Start litt lettere.`
+  if (ex.kind === "time") return { seconds: Math.max(...rel.sets.map(s => s.seconds || 0)), note }
+  const minReps = Math.min(...rel.sets.map(s => s.reps || 0))
+  if (ex.kind === "reps") return { reps: Math.max(ex.repMin, minReps - 1), note }
+  const weight = Math.max(...rel.sets.map(s => Number(s.weight_kg) || 0))
+  return { weight: Math.max(roundKg(weight - ex.inc), 0.5), reps: ex.repMin, note }
+}
 
 export function suggest(ex, last) {
   if (ex.kind === "time") {

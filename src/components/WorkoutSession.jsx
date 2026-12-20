@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { P, PL, AC, SM, BG2, BD, TX, TM, TL, mn, glass, bp, bgg, ba } from '../constants/theme'
 import { EXERCISE_BY_ID } from '../constants/exercises'
 import { ROUTINES, REST_SECONDS } from '../constants/program'
-import { lastPerformance, suggest, formatSets, isNewRecord } from '../utils/progression'
+import { lastPerformance, relatedPerformance, suggest, suggestFromRelated, formatSets, isNewRecord } from '../utils/progression'
 import { buildSummary } from '../utils/workoutSummary'
 import ShareSummary from './ShareSummary'
 import { ExerciseImages, ExerciseSteps } from './ExerciseVisual'
@@ -110,8 +110,9 @@ function WarmupStep({ ex, onNext }) {
 
 function StrengthStep({ ex, item, session, training, onNext }) {
   const { sets, sessions } = training
-  const last = useMemo(() => lastPerformance(ex.id, sets, sessions, session.id), [ex.id, session.id])
-  const sug = useMemo(() => suggest(ex, last), [ex.id, last])
+  const last = useMemo(() => lastPerformance(ex.id, sets, sessions, session.id), [ex.id, session.id, sets, sessions])
+  const rel = useMemo(() => last ? null : relatedPerformance(ex.id, sets, sessions, session.id), [ex.id, session.id, last, sets, sessions])
+  const sug = useMemo(() => rel ? suggestFromRelated(ex, rel) : suggest(ex, last), [ex.id, last, rel])
   const today = sets.filter(s => s.session_id === session.id && s.exercise_id === ex.id).sort((a, b) => a.set_no - b.set_no)
   const [weight, setWeight] = useState(sug.weight ?? 0)
   const [reps, setReps] = useState(sug.reps ?? 0)
@@ -122,6 +123,12 @@ function StrengthStep({ ex, item, session, training, onNext }) {
   const [timing, setTiming] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const allDone = today.length >= item.sets
+
+  // History can arrive after the step mounts (e.g. resuming right after startup): refresh the defaults
+  useEffect(() => {
+    if (today.length > 0) return
+    setWeight(sug.weight ?? 0); setReps(sug.reps ?? 0); setSecs(sug.seconds ?? 0)
+  }, [sug.weight, sug.reps, sug.seconds])
   const asking = allDone && !resting
 
   useEffect(() => {
@@ -152,7 +159,8 @@ function StrengthStep({ ex, item, session, training, onNext }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
         <div style={{ ...glass, padding: 14, marginBottom: 0 }}>
           <div style={{ fontSize: 10, fontFamily: mn, color: TL, textTransform: "uppercase", marginBottom: 6 }}>Sist</div>
-          <div style={{ fontSize: 14 }}>{last ? formatSets(ex, last.sets) : "Første gang"}</div>
+          <div style={{ fontSize: 14 }}>{last ? formatSets(ex, last.sets) : rel ? formatSets(EXERCISE_BY_ID[rel.fromId] || ex, rel.sets) : "Første gang"}</div>
+          {rel && <div style={{ fontSize: 11, color: TM, marginTop: 4 }}>{EXERCISE_BY_ID[rel.fromId]?.name}</div>}
         </div>
         <div style={{ ...glass, padding: 14, marginBottom: 0, border: "1px solid rgba(74,222,128,0.2)" }}>
           <div style={{ fontSize: 10, fontFamily: mn, color: AC, textTransform: "uppercase", marginBottom: 6 }}>I dag</div>
